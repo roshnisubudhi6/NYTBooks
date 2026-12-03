@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Shelf · NYT Books</title>
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('shelf-theme')==='light'?'light':'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
+<script>(function(){var sys='dark',saved=null;try{sys=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}catch(e){}try{saved=localStorage.getItem('shelf-theme')}catch(e){}document.documentElement.dataset.theme=(saved==='light'||saved==='dark')?saved:sys})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400;1,700&family=Special+Elite&display=swap" rel="stylesheet">
@@ -632,10 +632,20 @@ const syncTheme = () => {
   const label = light ? 'Switch to dark theme' : 'Switch to light theme';
   $('#theme').setAttribute('aria-label', label); $('#theme').title = label;
 };
+// Follow the phone/computer setting unless the visitor has picked a theme on this device.
+const sysLight = matchMedia('(prefers-color-scheme: light)');
+const sysTheme = () => sysLight.matches ? 'light' : 'dark';
 $('#theme').addEventListener('click', () => {
   const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
   document.documentElement.dataset.theme = next;
-  store.set('shelf-theme', next);
+  if (next === sysTheme()) store.del('shelf-theme'); // back in step with the system: follow it again
+  else store.set('shelf-theme', next);
+  syncTheme();
+});
+sysLight.addEventListener('change', () => {
+  const saved = store.get('shelf-theme');
+  if (saved === 'light' || saved === 'dark') return;
+  document.documentElement.dataset.theme = sysTheme();
   syncTheme();
 });
 syncTheme();
